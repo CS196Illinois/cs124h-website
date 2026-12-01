@@ -183,6 +183,7 @@ export async function insertSandboxOverlay(overrides = {}) {
 // Primary key column per table key - used to build a delete-everything filter
 // (`not(pk, "is", null)` matches every row regardless of PK type/name).
 const TABLE_PK = {
+  finalGrades: "id",
   sprintGroupChecks: "id",
   sprintCompletions: "id",
   sprintCheckWindows: "id",
@@ -200,7 +201,7 @@ const TABLE_PK = {
 
 // Children before parents, though FKs are ON DELETE CASCADE anyway.
 const CLEAR_ORDER = [
-  "sprintGroupChecks", "sprintCompletions", "sprintCheckWindows", "eventCheckins", "actionItems", "roleViewRequests",
+  "finalGrades", "sprintGroupChecks", "sprintCompletions", "sprintCheckWindows", "eventCheckins", "actionItems", "roleViewRequests",
   "sprints", "events", "staff", "resources", "projects",
   "sandboxOverlay", "users",
 ];

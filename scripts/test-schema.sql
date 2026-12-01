@@ -266,3 +266,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS test_sprint_question_bank_shared_question
   ON test_sprint_question_bank (question) WHERE group_number IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS test_sprint_question_bank_group_question
   ON test_sprint_question_bank (group_number, question) WHERE group_number IS NOT NULL;
+
+-- Final S/U grades, one per student per term.
+CREATE TABLE IF NOT EXISTS test_final_grades (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  net_id      text NOT NULL,
+  term        text NOT NULL,
+  grade       text NOT NULL CHECK (grade IN ('S', 'U')),
+  updated_by  text NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (net_id, term)
+);
+ALTER TABLE test_final_grades DISABLE ROW LEVEL SECURITY;
