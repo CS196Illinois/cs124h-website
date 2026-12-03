@@ -148,16 +148,6 @@ describe("group understanding-check isolation", () => {
     expect((await view("student", "student2")).questions).toEqual(["New required"]);
   });
 
-  it("keeps sandboxed web-dev additions out of the group's live check", async () => {
-    db.rows.test_users[0].sandbox_mode = "persistent";
-    asRole("web_dev", "pm1");
-    expect((await customize(["Required", "Sandbox question"])).status).toBe(200);
-    expect((await view("web_dev", "pm1")).questions).toEqual(["Required", "Sandbox question"]);
-    expect((await view("pm", "copm")).questions).toEqual(["Required"]);
-    expect((await view("student", "student1")).questions).toEqual(["Required"]);
-    expect(db.rows.test_sprint_group_checks).toHaveLength(0);
-  });
-
   it("batches manager group reads instead of issuing one query per group", async () => {
     for (let group = 3; group <= 50; group++) {
       db.rows.test_users.push({ net_id: `student${group}`, role: "STUDENT", group_number: group });

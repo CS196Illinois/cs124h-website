@@ -36,12 +36,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS role            text NOT NULL DEFAULT
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sub             text UNIQUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS name            text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_user_id text;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS sandbox_mode    text NOT NULL DEFAULT 'off';
 ALTER TABLE users ALTER COLUMN role DROP DEFAULT;
-DO $$ BEGIN
-  ALTER TABLE users ADD CONSTRAINT users_sandbox_mode_check CHECK (sandbox_mode IN ('off', 'ephemeral', 'persistent'));
-EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
-END $$;
 
 -- ── Action items (incl. grading + bulk-batch columns) ────────────────────────
 CREATE TABLE IF NOT EXISTS action_items (
@@ -213,36 +208,6 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
 END $$;
 
--- ── Dashboard sandbox overlay (web_dev / lead_web_dev) ────────────────────────
--- One row per real-or-virtual row a sandboxed user has touched in a given
--- in-scope table. Reads merge this diff onto the real table; writes from a
--- sandboxed session land here instead of the real table. Deliberately scoped
--- to content tables only (action_items, events, event_checkins, sprints,
--- sprint_completions) - users and role_view_requests are never sandboxed.
-CREATE TABLE IF NOT EXISTS sandbox_overlay (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid()
-);
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS owner_net_id  text NOT NULL DEFAULT '';
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS table_key     text NOT NULL DEFAULT '';
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS row_pk        text NOT NULL DEFAULT '';
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS op            text NOT NULL DEFAULT 'insert';
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS row_data      jsonb;
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS created_at    timestamptz NOT NULL DEFAULT now();
-ALTER TABLE sandbox_overlay ADD COLUMN IF NOT EXISTS updated_at    timestamptz NOT NULL DEFAULT now();
-ALTER TABLE sandbox_overlay ALTER COLUMN owner_net_id DROP DEFAULT;
-ALTER TABLE sandbox_overlay ALTER COLUMN table_key DROP DEFAULT;
-ALTER TABLE sandbox_overlay ALTER COLUMN row_pk DROP DEFAULT;
-ALTER TABLE sandbox_overlay ALTER COLUMN op DROP DEFAULT;
-DO $$ BEGIN
-  ALTER TABLE sandbox_overlay ADD CONSTRAINT sandbox_overlay_op_check CHECK (op IN ('insert', 'update', 'delete'));
-EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
-END $$;
-DO $$ BEGIN
-  ALTER TABLE sandbox_overlay ADD CONSTRAINT sandbox_overlay_owner_table_row_key UNIQUE (owner_net_id, table_key, row_pk);
-EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
-END $$;
-CREATE INDEX IF NOT EXISTS sandbox_overlay_owner_table_idx ON sandbox_overlay (owner_net_id, table_key);
-
 -- ── Public content (site pages, not auth-scoped) ──────────────────────────────
 -- staff, resources, and projects already exist with the correct shape in
 -- production (verified against the app's actual usage) - included here only
@@ -302,7 +267,6 @@ ALTER TABLE sprints                  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sprint_completions       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sprint_check_windows     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sprint_question_bank     ENABLE ROW LEVEL SECURITY;
-ALTER TABLE sandbox_overlay          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff                    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE resources                ENABLE ROW LEVEL SECURITY;
 ALTER TABLE projects                 ENABLE ROW LEVEL SECURITY;

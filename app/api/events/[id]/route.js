@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "../../../../lib/supabaseServer";
 import { table } from "../../../../lib/tables";
-import { isSandboxRole, getSandboxMode, getEffectiveRow, sandboxWrite } from "../../../../lib/sandbox";
 import { checkInWindowClosed, CHECK_IN_GRACE_MS, validateEventAudience, validateEventHosts, getManagedEvent, getCheckInEvent, canRunCheckIn } from "../../../../lib/events";
 import { EVENT_TEXT_MAX } from "../../../../lib/fieldRules";
 import { serverError, signInRequired } from "../../../../lib/apiResponses";
@@ -63,17 +62,6 @@ export async function PATCH(request, { params }) {
   if (body.description !== undefined) updates.description = body.description?.trim() || null;
   if (body.location   !== undefined) updates.location   = body.location?.trim() || null;
 
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    const { data: realRow } = await supabaseServer.from(table("events")).select("*").eq("id", id).maybeSingle();
-    const current = await getEffectiveRow(netID, "events", id, realRow);
-    if (!current || !(checkInOnly ? canRunCheckIn(current, netID, userRole) : current.created_by === netID)) {
-      return NextResponse.json({ error: "That event could not be found, or you do not have permission to edit it." }, { status: 403 });
-    }
-    const merged = { ...current, ...updates };
-    await sandboxWrite(netID, "events", "update", id, merged);
-    return NextResponse.json(merged);
-  }
-
   // Only the event's creator can edit it; check-in access was checked above.
   let query = supabaseServer.from(table("events")).update(updates).eq("id", id);
   if (!checkInOnly) query = query.eq("created_by", netID);
@@ -93,16 +81,6 @@ export async function DELETE(request, { params }) {
   }
 
   const { id } = await params;
-
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    const { data: realRow } = await supabaseServer.from(table("events")).select("*").eq("id", id).maybeSingle();
-    const current = await getEffectiveRow(netID, "events", id, realRow);
-    if (!current || current.created_by !== netID) {
-      return NextResponse.json({ error: "That event could not be found, or you do not have permission to delete it." }, { status: 403 });
-    }
-    await sandboxWrite(netID, "events", "delete", id, null);
-    return NextResponse.json({ success: true });
-  }
 
   let query = supabaseServer.from(table("events")).delete().eq("id", id);
   query = query.eq("created_by", netID);

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { isSandboxRole, getSandboxMode } from "../../../../../lib/sandbox";
 import { getCheckInEvent } from "../../../../../lib/events";
 import { syncEventAttendance } from "../../../../../lib/eventAttendanceSync";
 import { serverError, signInRequired } from "../../../../../lib/apiResponses";
@@ -19,12 +18,6 @@ export async function POST(request, { params }) {
   const { id } = await params;
   if (!(await getCheckInEvent(id, netID, userRole))) {
     return NextResponse.json({ error: "That event could not be found, or you do not have permission to manage it." }, { status: 403 });
-  }
-
-  // A sandboxed event only exists in this user's overlay - there's no real
-  // sheet to write, and its check-ins live in the overlay too.
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    return NextResponse.json({ success: true, skipped: "sandbox" });
   }
 
   try {

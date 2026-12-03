@@ -19,7 +19,7 @@ async function seed() {
   await insertUser({ net_id: "lead1", role: "LEAD" });
   await insertUser({ net_id: "pm1", role: "PM", group_number: 1 });
   await insertUser({ net_id: "pm2", role: "PM", group_number: 2 });
-  await insertUser({ net_id: "web1", role: "WEB", group_number: 1, sandbox_mode: "off" });
+  await insertUser({ net_id: "web1", role: "WEB", group_number: 1 });
   await insertUser({ net_id: "stu1", role: "STUDENT", group_number: 1 });
   await insertUser({ net_id: "stu2", role: "STUDENT", group_number: 2 });
   const sprint = await insertSprint({ number: 1, goal: "Scope", start_date: "2000-01-01", end_date: "2999-01-01", check_questions: ["Q"] });
@@ -65,7 +65,7 @@ describe("a lead web dev previewing the PM page sees and edits it as a PM", () =
   let data;
   beforeEach(async () => {
     data = await seed();
-    await insertUser({ net_id: "leadweb", role: "LEAD_WEB", group_number: 1, sandbox_mode: "off" });
+    await insertUser({ net_id: "leadweb", role: "LEAD_WEB", group_number: 1 });
     asRole("lead_web_dev", "leadweb");
   });
 

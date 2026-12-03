@@ -4,7 +4,6 @@ import { parseSprintNumber } from "../../../../lib/fieldRules";
 import { NextResponse } from "next/server";
 import { supabaseServer } from "../../../../lib/supabaseServer";
 import { table } from "../../../../lib/tables";
-import { isSandboxRole, getSandboxMode, getEffectiveRow, sandboxWrite } from "../../../../lib/sandbox";
 import { normalizeQuestions, resolveMaxScore } from "../../../../lib/sprintChecks";
 import { isSprintVisibleToRole, validateSprintDates } from "../../../../lib/sprintVisibility";
 import { forbidden, invalidInput, serverError } from "../../../../lib/apiResponses";
@@ -49,7 +48,7 @@ export async function PATCH(request, { params }) {
     if (sprintNumber.error) return NextResponse.json({ error: sprintNumber.error }, { status: 400 });
     updates.number = sprintNumber.value;
     try {
-      if (await sprintNumberTaken(updates.number, { netID, role: userRole, exceptId: id })) {
+      if (await sprintNumberTaken(updates.number, { exceptId: id })) {
         return NextResponse.json({ error: sprintNumberTakenMessage(updates.number) }, { status: 409 });
       }
     } catch { return serverError(); }
@@ -90,14 +89,6 @@ export async function PATCH(request, { params }) {
     }
   }
 
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    const current = await getEffectiveRow(netID, "sprints", id, existingSprint);
-    if (!current) return NextResponse.json({ error: "We could not find that sprint. It may have been removed or is not available yet." }, { status: 404 });
-    const merged = { ...current, ...updates };
-    await sandboxWrite(netID, "sprints", "update", id, merged);
-    return NextResponse.json(groupQuestions ? applyGroupQuestions(merged, groupQuestions) : merged);
-  }
-
   const query = supabaseServer.from(table("sprints")).update(updates).eq("id", id);
   const { data, error } = await query.select().maybeSingle();
   if (error) return serverError();
@@ -115,11 +106,6 @@ export async function DELETE(request, { params }) {
   const { data: existingSprint } = await supabaseServer.from(table("sprints")).select("start_date").eq("id", id).maybeSingle();
   if (!existingSprint) return NextResponse.json({ error: "We could not find that sprint. It may have been removed or is not available yet." }, { status: 404 });
   if (!isSprintVisibleToRole(existingSprint, userRole)) return NextResponse.json({ error: "This sprint is not available yet." }, { status: 404 });
-
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    await sandboxWrite(netID, "sprints", "delete", id, null);
-    return new NextResponse(null, { status: 204 });
-  }
 
   const { error } = await supabaseServer.from(table("sprints")).delete().eq("id", id);
   if (error) return serverError();

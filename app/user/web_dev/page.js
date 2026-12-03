@@ -1,7 +1,6 @@
 "use client";
 
 import styles from "../dashboard.module.css";
-import SandboxPanel from "../components/SandboxPanel";
 import RoleViewAccessPanel from "./components/RoleViewAccessPanel";
 import { GroupDashboard } from "../components/DashboardParts";
 
@@ -13,7 +12,6 @@ export default function WebDevDashboard() {
       aside={(
         <div className={styles.sideStack}>
           <RoleViewAccessPanel />
-          <SandboxPanel />
         </div>
       )}
     />

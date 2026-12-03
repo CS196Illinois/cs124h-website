@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import styles from "../dashboard.module.css";
-import SandboxPanel from "../components/SandboxPanel";
 import { StatGrid, PanelHeader } from "../components/DashboardParts";
 
 const ROLE_DASHBOARDS = [
@@ -118,7 +117,6 @@ export default function LeadWebDevDashboard() {
           )}
         </div>
 
-        <SandboxPanel />
       </div>
     </div>
   );

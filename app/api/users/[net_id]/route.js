@@ -1,10 +1,9 @@
 import { NextResponse, after } from "next/server";
 import { supabaseServer } from "../../../../lib/supabaseServer";
 import { table } from "../../../../lib/tables";
-import { isSandboxRole, getSandboxMode, getEffectiveRow, sandboxWrite, resetSandbox } from "../../../../lib/sandbox";
 import { syncSheetAccessForRole } from "../../../../lib/sheetAccess";
 import { parseGroupNumber } from "../../../../lib/fieldRules";
-import { WEB_TEAM_ROLE_IDS, DEFAULT_WEB_SANDBOX_MODE } from "../../../../lib/roles";
+import { WEB_TEAM_ROLE_IDS } from "../../../../lib/roles";
 import { forbidden, serverError, signInRequired } from "../../../../lib/apiResponses";
 import { getSessionUser } from "../../../../lib/session";
 
@@ -44,13 +43,10 @@ export async function PATCH(request, { params }) {
     updates.role = body.role;
   }
 
-  const sandboxed = isSandboxRole(userRole) && (await getSandboxMode(callerNetId)) !== "off";
-
   // Scope checks: lead_web_dev and head_pm can only edit their own team members
   if (userRole === "lead_web_dev" || userRole === "head_pm") {
     const allowed = userRole === "lead_web_dev" ? WEB_TEAM_ROLES : HEAD_PM_ROLES;
-    const { data: realTarget } = await supabaseServer.from(table("users")).select("*").eq("net_id", net_id).maybeSingle();
-    const target = sandboxed ? await getEffectiveRow(callerNetId, "users", net_id, realTarget) : realTarget;
+    const { data: target } = await supabaseServer.from(table("users")).select("*").eq("net_id", net_id).maybeSingle();
     if (!target || !allowed.includes(target.role)) {
       return NextResponse.json({ error: "You do not have permission to edit this person." }, { status: 403 });
     }
@@ -64,24 +60,6 @@ export async function PATCH(request, { params }) {
     return NextResponse.json({ error: "Please provide at least one field to change." }, { status: 400 });
   }
 
-  if (sandboxed) {
-    const { data: realRow } = await supabaseServer.from(table("users")).select("*").eq("net_id", net_id).maybeSingle();
-    const current = await getEffectiveRow(callerNetId, "users", net_id, realRow);
-    if (!current) return NextResponse.json({ error: "We could not find that item." }, { status: 404 });
-    const merged = { ...current, ...updates };
-    // A sandboxed edit must never trigger a real side effect on the target's
-    // own (real) sandbox - resetSandbox below only ever runs on the real
-    // write path, never here, even though the update shape looks the same.
-    await sandboxWrite(callerNetId, "users", "update", net_id, merged);
-    return NextResponse.json(merged);
-  }
-
-  // Joining the web team starts the person in the default sandbox mode.
-  if (updates.role !== undefined && WEB_TEAM_ROLES.includes(updates.role)) {
-    const { data: before } = await supabaseServer.from(table("users")).select("role").eq("net_id", net_id).maybeSingle();
-    if (before && !WEB_TEAM_ROLES.includes(before.role)) updates.sandbox_mode = DEFAULT_WEB_SANDBOX_MODE;
-  }
-
   const { data, error } = await supabaseServer
     .from(table("users"))
     .update(updates)
@@ -90,13 +68,6 @@ export async function PATCH(request, { params }) {
     .single();
 
   if (error) return serverError();
-
-  // "until their access is revoked" - a role change away from the web team
-  // clears any sandbox (ephemeral or persistent) regardless of the user's
-  // own preference, since they can no longer reach the routes that read it.
-  if (updates.role !== undefined && !WEB_TEAM_ROLES.includes(updates.role)) {
-    await resetSandbox(net_id);
-  }
 
   // Keep the shared attendance sheet's access list in sync with the roster -
   // grants course_lead/head_pm/lead_web_dev, revokes everyone else. Fire and
@@ -117,23 +88,12 @@ export async function DELETE(request, { params }) {
   }
 
   const { net_id } = await params;
-  const sandboxed = isSandboxRole(userRole) && (await getSandboxMode(callerNetId)) !== "off";
-
   if (userRole === "lead_web_dev" || userRole === "head_pm") {
     const allowed = userRole === "lead_web_dev" ? WEB_TEAM_ROLES : HEAD_PM_ROLES;
-    const { data: realTarget } = await supabaseServer.from(table("users")).select("*").eq("net_id", net_id).maybeSingle();
-    const target = sandboxed ? await getEffectiveRow(callerNetId, "users", net_id, realTarget) : realTarget;
+    const { data: target } = await supabaseServer.from(table("users")).select("*").eq("net_id", net_id).maybeSingle();
     if (!target || !allowed.includes(target.role)) {
       return NextResponse.json({ error: "You do not have permission to remove this person." }, { status: 403 });
     }
-  }
-
-  if (sandboxed) {
-    // Same reasoning as PATCH above: a sandboxed delete must never trigger
-    // the real resetSandbox side effect below, even if net_id happens to
-    // belong to a real web_dev/lead_web_dev.
-    await sandboxWrite(callerNetId, "users", "delete", net_id, null);
-    return NextResponse.json({ success: true });
   }
 
   const { error } = await supabaseServer
@@ -142,10 +102,6 @@ export async function DELETE(request, { params }) {
     .eq("net_id", net_id);
 
   if (error) return serverError();
-
-  // Hygiene: a removed user can never reach a sandboxed route again, so
-  // this is just avoiding an orphaned overlay, not a security requirement.
-  await resetSandbox(net_id);
 
   // A deleted user is gone from the roster entirely - revoke sheet access
   // the same as any other role change away from a privileged role.

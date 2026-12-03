@@ -6,8 +6,7 @@ import { resolveMaxScore, formatCheckAnswers } from "../../../../../../lib/sprin
 import { isSprintVisibleToRole } from "../../../../../../lib/sprintVisibility";
 import { getSessionUser } from "../../../../../../lib/session";
 
-// Student only - web_dev/lead_web_dev sandbox previews never reach here,
-// since neither role can itself be "student".
+// Student only.
 export async function POST(request, { params }) {
   const { role: userRole, netID } = await getSessionUser();
   if (userRole !== "student") {
