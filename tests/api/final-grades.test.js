@@ -17,7 +17,7 @@ async function cleanup() {
 afterAll(cleanup);
 
 const list = async (view) => GET(makeRequest(`http://localhost/api/final-grades${view ? `?view=${view}` : ""}`));
-const save = (net_id, grade, view) => PUT(makeRequest(`http://localhost/api/final-grades${view ? `?view=${view}` : ""}`, { method: "PUT", body: { net_id, grade } }));
+const save = (net_id, grade, percent) => PUT(makeRequest("http://localhost/api/final-grades", { method: "PUT", body: { net_id, grade, ...(percent !== undefined && { percent }) } }));
 const realGrades = async () => (await testClient().from(table("finalGrades")).select("*")).data;
 
 async function seed() {
@@ -67,8 +67,11 @@ describe("final grades API", () => {
   it("changing a grade overwrites it and null clears it", async () => {
     asRole("pm", "pm1");
     await save("stu1", "S");
-    await save("stu1", "U");
-    expect((await realGrades()).map((r) => r.grade)).toEqual(["U"]);
+    await save("stu1", "U", 52);
+    expect((await realGrades()).map((r) => [r.grade, Number(r.percent)])).toEqual([["U", 52]]);
+    // Switching back to S drops the percent.
+    await save("stu1", "S", 52);
+    expect((await realGrades()).map((r) => [r.grade, r.percent])).toEqual([["S", null]]);
     const cleared = await (await save("stu1", null)).json();
     expect(cleared.grade).toBeNull();
     expect(await realGrades()).toHaveLength(0);
@@ -91,7 +94,7 @@ describe("final grades API", () => {
 
   it("course leads and head PMs see and grade everyone", async () => {
     asRole("head_pm", "head1");
-    await save("stu2", "U");
+    await save("stu2", "U", 61.5);
     asRole("course_lead", "lead1");
     await save("stu1", "S");
     const body = await (await list()).json();
@@ -99,5 +102,18 @@ describe("final grades API", () => {
     expect(body.students.map((s) => [s.net_id, s.grade, s.updated_by])).toEqual([
       ["stu1", "S", "lead1"], ["stu2", "U", "head1"],
     ]);
+    expect(body.students.map((s) => s.percent)).toEqual([null, 61.5]);
+  });
+
+  it("a U needs a percent from 0 to under 70", async () => {
+    asRole("pm", "pm1");
+    for (const bad of [undefined, null, "", "abc", -1, 70, 85, "70"]) {
+      const res = await save("stu1", "U", bad);
+      expect(res.status, `percent ${JSON.stringify(bad)}`).toBe(400);
+    }
+    expect(await realGrades()).toHaveLength(0);
+    for (const good of [0, "45", 69.99]) expect((await save("stu1", "U", good)).status).toBe(200);
+    const saved = await (await save("stu1", "U", 64.567)).json();
+    expect(saved.percent).toBe(64.57);
   });
 });

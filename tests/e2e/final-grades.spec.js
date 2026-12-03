@@ -32,8 +32,19 @@ test.describe("final grades", () => {
     await expect(page.getByRole("cell", { name: "Cy Final" })).toHaveCount(0);
 
     await row(page, "Ada Final").getByRole("button", { name: "Satisfactory", exact: true }).click();
+    // A U asks for a percent under 70 before it saves.
     await row(page, "Bo Final").getByRole("button", { name: "Unsatisfactory" }).click();
+    await expect(page.getByText(/1 of 2 entered/)).toBeVisible();
+    const percent = row(page, "Bo Final").getByRole("spinbutton", { name: /Percent grade for Bo Final/ });
+    await percent.fill("75");
+    await row(page, "Bo Final").getByRole("button", { name: "Save U" }).click();
+    await expect(row(page, "Bo Final").getByRole("alert")).toContainText("under 70");
+    await expect(page.getByText(/1 of 2 entered/)).toBeVisible();
+    await percent.fill("55");
+    await page.screenshot({ path: "test-results/final-grades-pm-percent.png" });
+    await percent.press("Enter");
     await expect(page.getByText(/2 of 2 entered/)).toBeVisible();
+    await expect(row(page, "Bo Final").getByRole("button", { name: /Percent 55%/ })).toBeVisible();
     await expect(page.getByText("Saving…")).toHaveCount(0);
     await expect(row(page, "Bo Final").getByRole("button", { name: "Unsatisfactory" })).toHaveAttribute("aria-pressed", "true");
     await page.screenshot({ path: "test-results/final-grades-pm.png", fullPage: true });
@@ -41,6 +52,7 @@ test.describe("final grades", () => {
     // Saved, not just shown: a reload keeps both grades.
     await page.reload();
     await expect(row(page, "Ada Final").getByRole("button", { name: "Satisfactory", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(row(page, "Bo Final").getByRole("button", { name: /Percent 55%/ })).toBeVisible();
 
     // Clicking the selected grade clears it.
     await row(page, "Bo Final").getByRole("button", { name: "Unsatisfactory" }).click();
@@ -65,7 +77,7 @@ test.describe("final grades", () => {
     const csv = await (await download.createReadStream()).toArray();
     const text = Buffer.concat(csv).toString();
     expect(text).toContain("e2e-fg-stu1");
-    expect(text.split("\r\n")[0]).toBe("Group,Name,NetID,Final Grade,Entered By,Entered At");
+    expect(text.split("\r\n")[0]).toBe("Group,Name,NetID,Final Grade,Percent (U only),Entered By,Entered At");
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "test-results/final-grades-lead-mobile.png", fullPage: true });
