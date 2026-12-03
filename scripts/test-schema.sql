@@ -30,16 +30,6 @@ CREATE TABLE IF NOT EXISTS test_users (
   name              text,
   discord_user_id   text
 );
--- ADD COLUMN IF NOT EXISTS rather than inline above: this table already
--- exists in most environments by the time this line is added, and
--- CREATE TABLE IF NOT EXISTS is a no-op against an existing table - an
--- inline column definition would never actually apply. Self-heals instead.
-ALTER TABLE test_users ADD COLUMN IF NOT EXISTS sandbox_mode text NOT NULL DEFAULT 'off';
-DO $$ BEGIN
-  ALTER TABLE test_users ADD CONSTRAINT test_users_sandbox_mode_check CHECK (sandbox_mode IN ('off', 'ephemeral', 'persistent'));
-EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
-END $$;
-
 -- ── Action items (incl. grading + bulk-batch columns) ────────────────────────
 CREATE TABLE IF NOT EXISTS test_action_items (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -156,21 +146,6 @@ CREATE TABLE IF NOT EXISTS test_sprint_check_windows (
   UNIQUE (sprint_id, group_number)
 );
 
--- ── Dashboard sandbox overlay (web_dev / lead_web_dev) ────────────────────────
--- See production-schema.sql for the full explanation of this table's shape.
-CREATE TABLE IF NOT EXISTS test_sandbox_overlay (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  owner_net_id    text NOT NULL,
-  table_key       text NOT NULL,
-  row_pk          text NOT NULL,
-  op              text NOT NULL CHECK (op IN ('insert', 'update', 'delete')),
-  row_data        jsonb,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  updated_at      timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (owner_net_id, table_key, row_pk)
-);
-CREATE INDEX IF NOT EXISTS test_sandbox_overlay_owner_table_idx ON test_sandbox_overlay (owner_net_id, table_key);
-
 -- ── Public content (site pages, not auth-scoped) ──────────────────────────────
 CREATE TABLE IF NOT EXISTS test_staff (
   id                bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -245,7 +220,6 @@ ALTER TABLE test_sprints             DISABLE ROW LEVEL SECURITY;
 ALTER TABLE test_sprint_completions  DISABLE ROW LEVEL SECURITY;
 ALTER TABLE test_sprint_check_windows DISABLE ROW LEVEL SECURITY;
 ALTER TABLE test_sprint_question_bank DISABLE ROW LEVEL SECURITY;
-ALTER TABLE test_sandbox_overlay     DISABLE ROW LEVEL SECURITY;
 ALTER TABLE test_staff               DISABLE ROW LEVEL SECURITY;
 ALTER TABLE test_resources           DISABLE ROW LEVEL SECURITY;
 ALTER TABLE test_projects            DISABLE ROW LEVEL SECURITY;

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Reviewed public pages, role navigation and permissions, gradebook calculations and exports, grading workflows, keyboard/mobile usability, and the existing attendance, sprint, sandbox, and people-management suites. Tests use dedicated Supabase `test_` tables. No production data was intentionally modified.
+Reviewed public pages, role navigation and permissions, gradebook calculations and exports, grading workflows, keyboard/mobile usability, and the existing attendance, sprint, and people-management suites. Tests use dedicated Supabase `test_` tables. No production data was intentionally modified.
 
 ## Changes
 

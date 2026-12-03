@@ -3,7 +3,6 @@ import { getUserGroup, groupSprintChecks, fetchGroupChecks, applyGroupQuestions 
 import { NextResponse } from "next/server";
 import { supabaseServer } from "../../../../../lib/supabaseServer";
 import { table } from "../../../../../lib/tables";
-import { isSandboxRole, getSandboxMode, mergeSandboxRows } from "../../../../../lib/sandbox";
 import { resolveMaxScore } from "../../../../../lib/sprintChecks";
 import { actsAsPm } from "../../../../../lib/roles";
 import { isSprintVisibleToRole } from "../../../../../lib/sprintVisibility";
@@ -17,9 +16,6 @@ async function fetchWindows(sprintId, netID, userRole, groupNumber) {
   const { data, error } = await query;
   if (error) throw error;
   let rows = data ?? [];
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    rows = await mergeSandboxRows(netID, "sprintCheckWindows", rows, (row) => row.sprint_id === sprintId && (groupNumber === undefined || row.group_number === groupNumber));
-  }
   return rows;
 }
 
@@ -30,9 +26,6 @@ async function fetchSubmissions(sprintId, netID, userRole, studentNetIDs) {
   const { data, error } = await query;
   if (error) throw error;
   let rows = data ?? [];
-  if (isSandboxRole(userRole) && (await getSandboxMode(netID)) !== "off") {
-    rows = await mergeSandboxRows(netID, "actionItems", rows, (row) => row.sprint_id === sprintId && (!studentNetIDs || studentNetIDs.includes(row.net_id)));
-  }
   return rows;
 }
 

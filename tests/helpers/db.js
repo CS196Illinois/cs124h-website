@@ -161,23 +161,6 @@ export async function insertProject(overrides = {}) {
   return data;
 }
 
-export async function insertSandboxOverlay(overrides = {}) {
-  const row = {
-    owner_net_id: overrides.owner_net_id,
-    table_key: overrides.table_key,
-    row_pk: overrides.row_pk,
-    op: overrides.op ?? "insert",
-    row_data: overrides.row_data ?? null,
-    ...overrides,
-  };
-  if (!row.owner_net_id || !row.table_key || !row.row_pk) {
-    throw new Error("insertSandboxOverlay requires owner_net_id, table_key, and row_pk");
-  }
-  const { data, error } = await client().from(table("sandboxOverlay")).insert(row).select().single();
-  if (error) throw new Error(`insertSandboxOverlay: ${error.message}`);
-  return data;
-}
-
 // ── Cleanup ───────────────────────────────────────────────────────────────
 
 // Primary key column per table key - used to build a delete-everything filter
@@ -195,7 +178,6 @@ const TABLE_PK = {
   staff: "id",
   resources: "id",
   projects: "id",
-  sandboxOverlay: "id",
   users: "net_id",
 };
 
@@ -203,7 +185,7 @@ const TABLE_PK = {
 const CLEAR_ORDER = [
   "finalGrades", "sprintGroupChecks", "sprintCompletions", "sprintCheckWindows", "eventCheckins", "actionItems", "roleViewRequests",
   "sprints", "events", "staff", "resources", "projects",
-  "sandboxOverlay", "users",
+  "users",
 ];
 
 export async function clearAllTestTables() {
