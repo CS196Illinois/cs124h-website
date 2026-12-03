@@ -73,7 +73,7 @@ export default function FinalGrades({ scope }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [anySaving]);
 
-  const patchStudent =(netID, fields) => setData((prev) => ({
+  const patchStudent = (netID, fields) => setData((prev) => ({
     ...prev,
     students: prev.students.map((s) => (s.net_id === netID ? { ...s, ...fields } : s)),
   }));
