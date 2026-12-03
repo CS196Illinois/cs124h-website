@@ -4,6 +4,7 @@ const links = [
   { href: "/",             label: "Dashboard"    },
   { href: "/students",     label: "My Students"  },
   { href: "/gradebook",    label: "Gradebook"    },
+  { href: "/final_grades", label: "Final Grades" },
   { href: "/events",       label: "Events"       },
   { href: "/sprints",      label: "Sprints"      },
   { href: "/guide",        label: "PM Guide"     },
