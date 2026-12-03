@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "../../../lib/supabaseServer";
 import { table } from "../../../lib/tables";
 import { actsAsPm } from "../../../lib/roles";
-import { FINAL_GRADES, termFor } from "../../../lib/finalGrades";
+import { FINAL_GRADES, parseUPercent, termFor } from "../../../lib/finalGrades";
 import { forbidden, invalidInput, jsonError, serverError, signInRequired } from "../../../lib/apiResponses";
 import { getSessionUser } from "../../../lib/session";
 
@@ -61,7 +61,7 @@ export async function GET(request) {
         const g = byNetID.get(s.net_id);
         return {
           net_id: s.net_id, name: s.name, group_number: s.group_number,
-          grade: g?.grade ?? null, updated_by: g?.updated_by ?? null, updated_at: g?.updated_at ?? null,
+          grade: g?.grade ?? null, percent: g?.percent == null ? null : Number(g.percent), updated_by: g?.updated_by ?? null, updated_at: g?.updated_at ?? null,
         };
       })
       .sort((a, b) => (a.group_number ?? Infinity) - (b.group_number ?? Infinity)
@@ -72,13 +72,20 @@ export async function GET(request) {
   }
 }
 
-// Body: { net_id, grade: "S" | "U" | null }. null clears the grade.
+// Body: { net_id, grade: "S" | "U" | null, percent }. null clears the grade.
+// A U needs `percent`, the student's percent grade (0 to under 70).
 export async function PUT(request) {
   const who = await caller(request);
   if (who.error) return who.error;
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || typeof body.net_id !== "string" || !body.net_id) return invalidInput();
   if (body.grade !== null && !FINAL_GRADES.includes(body.grade)) return jsonError("Final grades are S or U.", 400);
+  let percent = null;
+  if (body.grade === "U") {
+    const parsed = parseUPercent(body.percent);
+    if (parsed.error) return jsonError(parsed.error, 400);
+    percent = parsed.value;
+  }
 
   const term = termFor();
   try {
@@ -94,14 +101,14 @@ export async function PUT(request) {
     if (body.grade === null) {
       const { error } = await supabaseServer.from(table("finalGrades")).delete().eq("net_id", student.net_id).eq("term", term);
       if (error) throw error;
-      return NextResponse.json({ net_id: student.net_id, grade: null, updated_by: null, updated_at: null });
+      return NextResponse.json({ net_id: student.net_id, grade: null, percent: null, updated_by: null, updated_at: null });
     }
 
-    const row = { net_id: student.net_id, term, grade: body.grade, updated_by: who.netID, updated_at: new Date().toISOString() };
+    const row = { net_id: student.net_id, term, grade: body.grade, percent, updated_by: who.netID, updated_at: new Date().toISOString() };
     const { data, error } = await supabaseServer.from(table("finalGrades"))
       .upsert(row, { onConflict: "net_id,term" }).select().single();
     if (error) throw error;
-    return NextResponse.json(data);
+    return NextResponse.json({ ...data, percent: data.percent == null ? null : Number(data.percent) });
   } catch {
     return serverError();
   }

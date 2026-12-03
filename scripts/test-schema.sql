@@ -247,8 +247,14 @@ CREATE TABLE IF NOT EXISTS test_final_grades (
   net_id      text NOT NULL,
   term        text NOT NULL,
   grade       text NOT NULL CHECK (grade IN ('S', 'U')),
+  percent     numeric(5, 2),
   updated_by  text NOT NULL,
   updated_at  timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (net_id, term)
+  UNIQUE (net_id, term),
+  -- A U must come with the student's percent grade, under 70.
+  CONSTRAINT test_final_grades_percent_check CHECK (
+    (grade = 'U' AND percent IS NOT NULL AND percent >= 0 AND percent < 70)
+    OR (grade = 'S' AND percent IS NULL)
+  )
 );
 ALTER TABLE test_final_grades DISABLE ROW LEVEL SECURITY;

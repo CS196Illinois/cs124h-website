@@ -5,9 +5,9 @@ import { useSession } from "next-auth/react";
 import styles from "../dashboard.module.css";
 import { downloadCsv } from "../../../lib/csvExport";
 import { formatLocalDateTime } from "../../../lib/dateFormat";
-import { FINAL_GRADES, FINAL_GRADE_LABELS } from "../../../lib/finalGrades";
+import { FINAL_GRADES, FINAL_GRADE_LABELS, U_PERCENT_MAX, parseUPercent } from "../../../lib/finalGrades";
 
-function GradeToggle({ student, saving, onChange }) {
+function GradeToggle({ student, saving, pendingU, onChange }) {
   return (
     <div className={styles.gradeToggle} role="group" aria-label={`Final grade for ${student.name || student.net_id}`}>
       {FINAL_GRADES.map((g) => (
@@ -16,10 +16,11 @@ function GradeToggle({ student, saving, onChange }) {
           type="button"
           data-grade={g}
           aria-pressed={student.grade === g}
+          data-pending={g === "U" && pendingU ? "true" : undefined}
           aria-label={FINAL_GRADE_LABELS[g]}
           title={student.grade === g ? `${FINAL_GRADE_LABELS[g]} (click again to clear)` : FINAL_GRADE_LABELS[g]}
           disabled={saving}
-          onClick={() => onChange(student, student.grade === g ? null : g)}
+          onClick={() => onChange(student, g)}
         >
           {g}
         </button>
@@ -28,10 +29,42 @@ function GradeToggle({ student, saving, onChange }) {
   );
 }
 
+/** A U needs the student's percent grade; this asks for it inline before saving. */
+function PercentForm({ student, value, onChange, onSave, onCancel }) {
+  return (
+    <form
+      className={styles.percentForm}
+      noValidate
+      onSubmit={(e) => { e.preventDefault(); onSave(); }}
+      onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }}
+    >
+      <label className={styles.percentLabel}>
+        <input
+          className={styles.percentInput}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          max={U_PERCENT_MAX - 0.01}
+          step="0.01"
+          placeholder="e.g. 55"
+          aria-label={`Percent grade for ${student.name || student.net_id} (under ${U_PERCENT_MAX})`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoFocus
+        />
+        <span aria-hidden="true">%</span>
+      </label>
+      <button type="submit" className={styles.btnSmall}>Save U</button>
+      <button type="button" className={styles.btnSmall} onClick={onCancel}>Cancel</button>
+    </form>
+  );
+}
+
 /**
  * Final S/U grades. `scope="group"` is a PM's own group; `scope="all"` is
  * every student, with group filters and a CSV export, for course leads and
- * head PMs. Each click saves immediately.
+ * head PMs. S saves on click; U first asks for the student's percent grade
+ * (under 70), then saves.
  */
 export default function FinalGrades({ scope }) {
   const { status } = useSession();
@@ -42,6 +75,8 @@ export default function FinalGrades({ scope }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState({});
   const [rowErrors, setRowErrors] = useState({});
+  // NetID -> the percent being typed for a U that isn't saved yet.
+  const [percentDrafts, setPercentDrafts] = useState({});
   const [group, setGroup] = useState("all");
   const [missingOnly, setMissingOnly] = useState(false);
   const [search, setSearch] = useState("");
@@ -78,20 +113,43 @@ export default function FinalGrades({ scope }) {
     students: prev.students.map((s) => (s.net_id === netID ? { ...s, ...fields } : s)),
   }));
 
-  const setGrade = async (student, grade) => {
-    const before = { grade: student.grade, updated_by: student.updated_by, updated_at: student.updated_at };
-    patchStudent(student.net_id, { grade });
+  const setDraft = (netID, value) => setPercentDrafts((p) => {
+    const next = { ...p };
+    if (value === undefined) delete next[netID]; else next[netID] = value;
+    return next;
+  });
+  const setRowError = (netID, message) => setRowErrors((p) => ({ ...p, [netID]: message }));
+
+  // Clicking the saved grade clears it; S saves; U asks for a percent first.
+  const chooseGrade = (student, g) => {
+    setRowError(student.net_id, null);
+    if (student.grade === g) { setDraft(student.net_id, undefined); saveGrade(student, null); return; }
+    if (g === "U") { setDraft(student.net_id, percentDrafts[student.net_id] ?? ""); return; }
+    setDraft(student.net_id, undefined);
+    saveGrade(student, g);
+  };
+
+  const savePercent = (student) => {
+    const parsed = parseUPercent(percentDrafts[student.net_id] ?? "");
+    if (parsed.error) { setRowError(student.net_id, parsed.error); return; }
+    setDraft(student.net_id, undefined);
+    saveGrade(student, "U", parsed.value);
+  };
+
+  const saveGrade = async (student, grade, percent = null) => {
+    const before = { grade: student.grade, percent: student.percent, updated_by: student.updated_by, updated_at: student.updated_at };
+    patchStudent(student.net_id, { grade, percent });
     setSaving((p) => ({ ...p, [student.net_id]: true }));
     setRowErrors((p) => ({ ...p, [student.net_id]: null }));
     try {
       const res = await fetch(`/api/final-grades${query}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ net_id: student.net_id, grade }),
+        body: JSON.stringify({ net_id: student.net_id, grade, percent }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Not saved. Try again.");
-      patchStudent(student.net_id, { grade: json.grade, updated_by: json.updated_by, updated_at: json.updated_at });
+      patchStudent(student.net_id, { grade: json.grade, percent: json.percent ?? null, updated_by: json.updated_by, updated_at: json.updated_at });
     } catch (err) {
       patchStudent(student.net_id, before);
       setRowErrors((p) => ({ ...p, [student.net_id]: err.message || "Not saved. Try again." }));
@@ -130,6 +188,7 @@ export default function FinalGrades({ scope }) {
       { key: "name", label: "Name" },
       { key: "net_id", label: "NetID" },
       { key: "grade", label: "Final Grade" },
+      { key: "percent", label: "Percent (U only)" },
       { key: "updated_by", label: "Entered By" },
       { key: "updated_at", label: "Entered At", value: (r) => (r.updated_at ? formatLocalDateTime(r.updated_at) : "") },
     ], students);
@@ -171,7 +230,7 @@ export default function FinalGrades({ scope }) {
 
           <div className={styles.panel}>
             <p className={styles.gradebookHint} style={{ marginTop: 0 }}>
-              Choose <strong>S</strong> (Satisfactory) or <strong>U</strong> (Unsatisfactory) for each student. It saves as soon as you click. Click the selected grade again to clear it.
+              Choose <strong>S</strong> (Satisfactory) or <strong>U</strong> (Unsatisfactory) for each student. S saves as soon as you click. A U also needs the student&rsquo;s percent grade, under {U_PERCENT_MAX}%. Click the selected grade again to clear it.
             </p>
 
             <div className={styles.toolbar}>
@@ -221,7 +280,20 @@ export default function FinalGrades({ scope }) {
                         <td className={styles.cellMono} style={{ whiteSpace: "nowrap" }}>{s.net_id}</td>
                         <td>
                           <div className={styles.gradeCell}>
-                            <GradeToggle student={s} saving={!!saving[s.net_id]} onChange={setGrade} />
+                            <GradeToggle student={s} saving={!!saving[s.net_id]} pendingU={percentDrafts[s.net_id] !== undefined} onChange={chooseGrade} />
+                            {percentDrafts[s.net_id] !== undefined ? (
+                              <PercentForm
+                                student={s}
+                                value={percentDrafts[s.net_id]}
+                                onChange={(v) => { setDraft(s.net_id, v); setRowError(s.net_id, null); }}
+                                onSave={() => savePercent(s)}
+                                onCancel={() => { setDraft(s.net_id, undefined); setRowError(s.net_id, null); }}
+                              />
+                            ) : s.grade === "U" && s.percent != null && !saving[s.net_id] ? (
+                              <button type="button" className={styles.percentValue} title="Change percent" aria-label={`Percent ${s.percent}%, change`} onClick={() => setDraft(s.net_id, String(s.percent))}>
+                                {s.percent}%
+                              </button>
+                            ) : null}
                             {saving[s.net_id] ? <span className={styles.muted}>Saving…</span>
                               : rowErrors[s.net_id] ? <span className={styles.gradeError} role="alert">{rowErrors[s.net_id]}</span>
                               : null}
