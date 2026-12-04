@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import { asRole, asAnonymous } from "../helpers/mockAuth";
 import { makeRequest } from "../helpers/request";
-import { insertUser, insertSandboxOverlay, clearAllTestTables, testClient } from "../helpers/db";
+import { insertUser, clearAllTestTables, testClient } from "../helpers/db";
 import { table } from "../../lib/tables";
 
 const { GET, POST, DELETE } = await import("../../app/api/users/route");

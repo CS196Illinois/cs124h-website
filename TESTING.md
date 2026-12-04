@@ -3,7 +3,7 @@
 Run from the repository root after `npm ci` and `npx playwright install chromium`.
 
 - `npm test`: API integration tests, permission checks, grading calculations, input validation, and CSV encoding.
-- `npm run test:e2e`: Chromium browser workflows, including desktop/mobile gradebooks, keyboard interaction, downloads, failure recovery, public pages, role access, attendance, sprints, and sandbox behavior.
+- `npm run test:e2e`: Chromium browser workflows, including desktop/mobile gradebooks, keyboard interaction, downloads, failure recovery, public pages, role access, attendance, and sprints.
 - `npm run build`: optimized Next.js production build.
 
 The API and browser suites require `.env.test.local` with Supabase credentials and `USE_TEST_TABLES=true`. Browser tests force both test-table flags and build and start their own production-mode server on port 3100. Do not run the two suites concurrently: they share and reset the same `test_` tables. Production tables must never be used for test fixtures. The tests intentionally replace CILogon sign-in with signed test sessions and disable live Google Sheets side effects. Apply `scripts/migrate-event-audiences.sql` in Supabase before using scoped event audiences in production; existing events remain public until then.

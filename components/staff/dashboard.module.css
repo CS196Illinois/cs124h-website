@@ -997,3 +997,99 @@ select.roleSelect {
 }
 
 .roleShortcutAction { color: var(--link); font-size: 0.8rem; font-weight: 400; }
+
+/* ─── Final grades ────────────────────────────────────────────── */
+.gradeCell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.gradeToggle {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.gradeToggle button {
+  background: var(--surface);
+  color: var(--text-muted);
+  border: none;
+  min-width: 2.75rem;
+  min-height: 34px;
+  padding: 0 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.gradeToggle button + button { border-left: 1px solid var(--line-strong); }
+.gradeToggle button:hover:not(:disabled) { background: var(--band); color: var(--text); }
+.gradeToggle button:disabled { cursor: progress; }
+
+.gradeToggle button[data-grade="S"][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success);
+}
+
+.gradeToggle button[data-grade="U"][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.gradeToggle button[data-grade="U"][data-pending="true"] {
+  box-shadow: inset 0 0 0 1px var(--danger);
+  color: var(--danger);
+}
+
+.gradeToggle button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.gradeError { color: var(--danger); font-size: 0.8rem; }
+
+.percentForm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.percentLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.percentInput {
+  width: 5.5rem;
+  min-height: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 0 0.55rem;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+}
+
+.percentInput:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+
+.percentValue {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed var(--danger);
+  color: var(--danger);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.1rem 0;
+  cursor: pointer;
+}
+
+.percentValue:hover { text-decoration: underline; }
+.percentValue:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

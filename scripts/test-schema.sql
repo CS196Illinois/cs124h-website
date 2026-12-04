@@ -241,3 +241,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS test_sprint_question_bank_shared_question
   ON test_sprint_question_bank (question) WHERE group_number IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS test_sprint_question_bank_group_question
   ON test_sprint_question_bank (group_number, question) WHERE group_number IS NOT NULL;
+
+-- Final S/U grades, one per student per term.
+CREATE TABLE IF NOT EXISTS test_final_grades (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  net_id      text NOT NULL,
+  term        text NOT NULL,
+  grade       text NOT NULL CHECK (grade IN ('S', 'U')),
+  percent     numeric(5, 2),
+  updated_by  text NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (net_id, term),
+  -- A U must come with the student's percent grade, under 70.
+  CONSTRAINT test_final_grades_percent_check CHECK (
+    (grade = 'U' AND percent IS NOT NULL AND percent >= 0 AND percent < 70)
+    OR (grade = 'S' AND percent IS NULL)
+  )
+);
+ALTER TABLE test_final_grades DISABLE ROW LEVEL SECURITY;
