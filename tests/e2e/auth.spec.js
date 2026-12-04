@@ -46,7 +46,9 @@ test.describe("auth + role-gated pages", () => {
     await page.goto("/user/pm/students");
     await expect(page).toHaveURL(/\/my-group$/);
     await page.goto("/user/pm/events");
-    await expect(page).toHaveURL(/\/schedule/);
+    await expect(page).toHaveURL(/\/events$/);
+    await page.goto("/user/pm/final_grades");
+    await expect(page).toHaveURL(/\/grading\/final-grades$/);
     await page.goto("/user/pm");
     await expect(page).toHaveURL(/localhost:\d+\/$/);
   });

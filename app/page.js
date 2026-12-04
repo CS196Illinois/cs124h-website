@@ -6,6 +6,7 @@ import CheckInNotice from "./CheckInNotice";
 import { SITE } from "../lib/siteConfig";
 import { getHomeData } from "../lib/upcoming";
 import { getViewer } from "../lib/courseData";
+import { getYourWeek } from "../lib/yourWeek";
 
 // Rendered per request, never prerendered: signed-in viewers also see their
 // own events (their group's meetings, staff-only sessions).
@@ -62,10 +63,11 @@ function MpCard({ mp }) {
 
 export default async function Home() {
   const viewer = await getViewer();
-  const { registration, sprint, lastSprint, mp, announcements } = await getHomeData(viewer);
+  const [{ registration, sprint, lastSprint, mp, announcements }, yourWeek] = await Promise.all([getHomeData(viewer), getYourWeek(viewer)]);
 
   return (
     <main className={styles.main}>
+      {viewer ? null : (
       <section className={styles.hero} aria-labelledby="home-title">
         <Image
           src="/images/home-background.jpg"
@@ -89,8 +91,27 @@ export default async function Home() {
           <p className={styles.heroNote}>All CS 124H students should join the Discord. It&apos;s where announcements and reminders go out.</p>
         </div>
       </section>
+      )}
 
       <div className={`page ${styles.home}`}>
+      {viewer && (
+        <section aria-labelledby="week-heading" className={styles.yourWeek}>
+          <h1 id="week-heading">Your week</h1>
+          {yourWeek.length ? (
+            <ul className={styles.box}>
+              {yourWeek.map((item) => (
+                <li key={item.id}>
+                  <span>{item.text}</span>
+                  <Link href={item.href}>{item.action}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.allClear}>Nothing needs you right now.</p>
+          )}
+        </section>
+      )}
+
       <CheckInNotice />
 
       <section aria-labelledby="now-heading">

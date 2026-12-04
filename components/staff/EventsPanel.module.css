@@ -346,3 +346,15 @@
   color: var(--link);
   margin-bottom: 0.75rem;
 }
+
+/* Phones: each event stacks into a block instead of a wide table row. */
+@media (max-width: 720px) {
+  .eventsTable thead { display: none; }
+  .eventsTable,
+  .eventsTable tbody,
+  .eventsTable tr,
+  .eventsTable td { display: block; width: 100%; }
+  .eventsTable tr { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  .eventsTable td { padding: 0.15rem 0 !important; border: none !important; }
+  .eventsTable td:last-child { padding-top: 0.5rem !important; }
+}

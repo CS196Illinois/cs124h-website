@@ -387,7 +387,7 @@ export default function EventsPanel() {
 
   const renderTable = (list) => (
         <div className={styles.tableWrapper}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${panelStyles.eventsTable}`}>
             <thead>
               <tr>
                 <th>Event</th>
