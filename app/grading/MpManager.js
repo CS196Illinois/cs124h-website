@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { courseTimeToISO, isoToCourseParts } from "../../lib/courseTime";
-import styles from "./Assignments.module.css";
+import styles from "./Grading.module.css";
 
 const EMPTY = { id: null, plId: "", name: "", prairielearn_url: "", openDay: "", openTime: "00:00", dueDay: "", dueTime: "23:59" };
 

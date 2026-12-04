@@ -17,10 +17,10 @@ test("a new PM gets an interactive tour that follows the real workflow", async (
   const steps = [
     ["/my-group", "tool-my-group"],
     ["/my-group", "students-export"],
-    ["/assignments", "sprint-open-check"],
+    ["/grading", "sprint-open-check"],
     ["/schedule", "schedule-add-event"],
-    ["/schedule", "manage-events"],
-    ["/assignments", "gradebook-view"],
+    ["/events", "manage-events"],
+    ["/grading/gradebook", "gradebook-view"],
     ["/resources", "pm-guide"],
   ];
 

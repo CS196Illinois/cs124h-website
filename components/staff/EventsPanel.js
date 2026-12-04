@@ -13,6 +13,7 @@ import EventHostsPicker from "./EventHostsPicker";
 import { roleLabel, SHEET_ACCESS_SESSION_ROLES } from "../../lib/roles";
 import { isStaffAudience, STAFF_AUDIENCE } from "../../lib/eventAudience";
 import { CHECKIN_NETID_MAX, EVENT_TEXT_MAX } from "../../lib/fieldRules";
+import { checkInWindowClosed } from "../../lib/checkInWindow";
 
 // Only these roles see "Open Attendance Sheet"; everyone else would hit an access prompt.
 const SHEET_ACCESS_ROLES = SHEET_ACCESS_SESSION_ROLES;
@@ -380,42 +381,11 @@ export default function EventsPanel() {
 
   // ── Render ─────────────────────────────────────────────────────
 
-  return (
-    <div>
-      {/* Toolbar */}
-      <div className={styles.toolbar}>
-        <span style={{ color: "var(--text)", fontWeight: 600 }}>
-          Events ({events.length})
-        </span>
-        <div style={{ display: "flex", gap: "0.6rem" }}>
-          {sheetUrl && (
-            <a
-              href={sheetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.btnSecondary}
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", textDecoration: "none" }}
-            >
-              <ArrowSquareOutIcon size={16} weight="bold" />
-              Attendance Sheet
-            </a>
-          )}
-          <button data-tour="event-new" className={styles.btnPrimary} disabled={rosterLoading || !session} onClick={openCreate}>
-            + New Event
-          </button>
-        </div>
-      </div>
+  // Upcoming (check-in still possible) soonest first; past events newest first.
+  const upcoming = events.filter((e) => !checkInWindowClosed(e)).sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time));
+  const past = events.filter((e) => checkInWindowClosed(e)).sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
 
-      <p style={{ color: "var(--text-muted)", fontSize: ".85rem", marginBottom: "1rem" }}>{["lead_web_dev", "course_lead"].includes(session?.user?.role) ? "All course events. The creator and course leads can edit an event; its hosts can also run check-in." : "Events you created, host, or joined. To join an event yourself, use Check in in the top bar."}</p>
-      {/* Event list */}
-      {loading ? (
-        <div className={styles.loading}>Loading events…</div>
-      ) : events.length === 0 ? (
-        <div className={styles.emptyState}>
-
-          No events yet. Create one to get started.
-        </div>
-      ) : (
+  const renderTable = (list) => (
         <div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
@@ -428,7 +398,7 @@ export default function EventsPanel() {
               </tr>
             </thead>
             <tbody>
-              {events.map(event => (
+              {list.map(event => (
                 <>
                   {/* Main row */}
                   <tr key={event.id}>
@@ -446,17 +416,17 @@ export default function EventsPanel() {
                       {event.hosts?.length > 0 && <div style={{ color: "var(--text-muted)", fontSize: "0.75rem", marginTop: "0.2rem" }}>Hosts: {event.hosts.join(", ")}</div>}
                     </td>
                     <td>
-                      {event.check_in_open
+                      {event.check_in_open && !checkInWindowClosed(event)
                         ? <span style={{ color: "var(--success)", fontWeight: 600, fontSize: "0.85rem" }}>● Open</span>
-                        : <span style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>● Closed</span>}
+                        : <span style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>{checkInWindowClosed(event) ? "Ended" : "● Closed"}</span>}
                     </td>
                     <td>
                       <div className={styles.cellActions}>
-                        {canRunCheckIn(event) && <button
+                        {canRunCheckIn(event) && !checkInWindowClosed(event) && <button
                           className={`${styles.btnSmall} ${event.check_in_open ? styles.btnDanger : styles.btnComplete}`}
                           onClick={() => toggleCheckIn(event.id, event.check_in_open)}
                         >
-                          {event.check_in_open ? "Close Check-in" : "Open Check-in"}
+                          {event.check_in_open ? "Close check-in" : "Open check-in"}
                         </button>}
                         {canRunCheckIn(event) && <button
                           className={styles.btnSmall}
@@ -606,13 +576,61 @@ export default function EventsPanel() {
             </tbody>
           </table>
         </div>
+  );
+
+
+  return (
+    <div>
+      {/* Toolbar */}
+      <div className={styles.toolbar}>
+        <span style={{ color: "var(--text)", fontWeight: 600 }}>
+          Events ({events.length})
+        </span>
+        <div style={{ display: "flex", gap: "0.6rem" }}>
+          {sheetUrl && (
+            <a
+              href={sheetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.btnSecondary}
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", textDecoration: "none" }}
+            >
+              <ArrowSquareOutIcon size={16} weight="bold" />
+              Attendance sheet
+            </a>
+          )}
+          <button data-tour="event-new" className={styles.btnPrimary} disabled={rosterLoading || !session} onClick={openCreate}>
+            New event
+          </button>
+        </div>
+      </div>
+
+      <p style={{ color: "var(--text-muted)", fontSize: ".85rem", marginBottom: "1rem" }}>{["lead_web_dev", "course_lead"].includes(session?.user?.role) ? "All course events. The creator and course leads can edit an event; its hosts can also run check-in." : "Events you created, host, or joined. To join an event yourself, use Check in in the top bar."}</p>
+      {/* Event list */}
+      {loading ? (
+        <div className={styles.loading}>Loading events…</div>
+      ) : events.length === 0 ? (
+        <div className={styles.emptyState}>
+
+          No events yet. Create one to get started.
+        </div>
+      ) : (
+        <>
+          {upcoming.length ? renderTable(upcoming) : <div className={styles.emptyStateCompact}>No upcoming events. Past events are below.</div>}
+          {past.length > 0 && (
+            <details className={panelStyles.past}>
+              <summary>Past events ({past.length})</summary>
+              {renderTable(past)}
+            </details>
+          )}
+        </>
       )}
 
       {/* Create event modal */}
       {showModal && (
         <div className={styles.overlay} onClick={() => setShowModal(false)}>
           <div className={styles.modal} onClick={e => e.stopPropagation()}>
-            <h2>New Event</h2>
+            <h2>New event</h2>
             {formError && <div className={styles.alertError}>{formError}</div>}
             <div className={styles.formGroup}>
               <label>Title <span className={styles.required}>*</span></label>
@@ -679,7 +697,7 @@ export default function EventsPanel() {
             <div className={styles.modalActions}>
               <button className={styles.btnSecondary} onClick={() => setShowModal(false)}>Cancel</button>
               <button className={styles.btnPrimary} onClick={handleCreate} disabled={formLoading || (form.audience_type !== "all" && !form.audience_values.length)}>
-                {formLoading ? "Creating…" : "Create Event"}
+                {formLoading ? "Creating…" : "Create event"}
               </button>
             </div>
           </div>

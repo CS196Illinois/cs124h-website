@@ -297,7 +297,7 @@ export default function SprintsManager({ canManage = false, canManageQuestions =
             {(canManage || canManageQuestions) && (
               <div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
                 <button className={styles.btnSecondary} onClick={() => openEdit(selectedSprint)}>
-                  {canManage ? "Edit" : "Edit Questions"}
+                  {canManage ? "Edit" : "Edit questions"}
                 </button>
                 {canManage && (
                   <button className={styles.btnDanger} onClick={() => handleDelete(selectedSprint.id)}>

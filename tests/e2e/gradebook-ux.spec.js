@@ -21,7 +21,7 @@ for (const [role, dbRole, path, grouped] of [
     await loginAs({ netID: "ux-manager", role });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/assignments");
+    await page.goto("/grading/gradebook");
     if (grouped) {
       const expand = page.getByRole("button", { name: "Expand Group 1", exact: true });
       await expand.focus();
@@ -71,7 +71,7 @@ for (const role of ["pm", "course_lead", "head_pm"]) {
     await loginAs({ netID: "ux-manager", role });
     const allItems = (url) => url.pathname === "/api/action_items" && url.searchParams.get("scope") === "all";
     await page.route(allItems, (route) => route.fulfill({ status: 500, json: { error: "Database unavailable" } }));
-    await page.goto("/assignments");
+    await page.goto("/grading/gradebook");
     const errorAlert = page.getByRole("alert").filter({ hasText: "Unable to load" });
     await expect(errorAlert).toBeVisible();
     await expect(page.getByText("No students in scope yet")).not.toBeVisible();

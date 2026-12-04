@@ -176,7 +176,9 @@ export default function Timeline({ data, viewer }) {
               onMouseEnter={() => setSelected({ kind: "event", ...e })}
               onFocus={() => setSelected({ kind: "event", ...e })}
               onClick={() => setSelected({ kind: "event", ...e })}
-            />
+            >
+              <span aria-hidden="true">{e.title}</span>
+            </button>
           ))}
         </div>
       </div>

@@ -8,7 +8,7 @@ test.describe("sprints: course lead manages sprints, pm marks completions", () =
   test("a new sprint defaults to the week after the latest one and a max score of 100", async ({ page, loginAs }) => {
     await insertSprint({ number: 3, start_date: "2026-10-05", end_date: "2026-10-11" });
     await loginAs({ netID: "e2e-lead", role: "course_lead" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
 
     await expect(page.getByRole("button", { name: "Sprint 3" })).toBeVisible();
     await page.getByRole("button", { name: "+ New Sprint" }).click();
@@ -24,7 +24,7 @@ test.describe("sprints: course lead manages sprints, pm marks completions", () =
 
   test("course lead creates, edits, and deletes a sprint", async ({ page, loginAs }) => {
     await loginAs({ netID: "e2e-lead", role: "course_lead" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
 
     await expect(page.getByText("No sprints yet")).toBeVisible();
     await page.getByRole("button", { name: "+ New Sprint" }).click();
@@ -57,7 +57,7 @@ test.describe("sprints: course lead manages sprints, pm marks completions", () =
     await insertSprint({ number: 1, goal: "Sprint One Goal" });
 
     await loginAs({ netID: "e2e-lead", role: "course_lead" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     // The public sprint list above also shows goals; work in the manager.
     const manage = page.locator("#manage-sprints");
 

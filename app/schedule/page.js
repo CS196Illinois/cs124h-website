@@ -1,6 +1,5 @@
 import styles from "./Schedule.module.css";
 import Timeline from "./Timeline";
-import EventsPanel from "../../components/staff/EventsPanel";
 import { SITE } from "../../lib/siteConfig";
 import { getViewer } from "../../lib/courseData";
 import { getScheduleData } from "../../lib/schedule";
@@ -10,8 +9,6 @@ import { STAFF_ROLES } from "../../lib/roles";
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Schedule" };
-
-// Staff roles that can add events from the schedule (same as the events API).
 
 function Week({ week }) {
   return (
@@ -55,13 +52,6 @@ export default async function SchedulePage() {
         viewer={viewer && STAFF_ROLES.includes(viewer.role) ? { role: viewer.role, groupNumber: viewer.groupNumber, canCreate: true } : null}
       />
 
-      {viewer && STAFF_ROLES.includes(viewer.role) && (
-        <section id="manage-events" aria-labelledby="manage-events-heading" className={styles.manageEvents}>
-          <h2 id="manage-events-heading" data-tour="manage-events">Manage events</h2>
-          <p>Open and close check-in, show the code, see who attended, and change an event&apos;s audience or hosts.</p>
-          <EventsPanel />
-        </section>
-      )}
 
       <section aria-labelledby="list-heading" className={styles.list}>
         <div className={styles.listHead}>

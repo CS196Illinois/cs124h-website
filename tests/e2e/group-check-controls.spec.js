@@ -17,7 +17,7 @@ for (const width of [390, 1280]) {
       await r.fulfill({ json: { is_open: true } });
     });
     await loginAs({ netID: "pm1", role: "pm" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     const open = page.getByRole("button", { name: "Open Understanding Check", exact: true });
     await expect(open).toBeVisible();
     const bounds = await open.boundingBox();
@@ -27,7 +27,7 @@ for (const width of [390, 1280]) {
     await open.click();
     await expect(page.getByRole("button", { name: "Close Understanding Check" })).toBeVisible();
     await expect(page.getByText("Your students can submit their answers now.")).toBeVisible();
-    await page.getByRole("button", { name: "Edit Questions", exact: true }).click();
+    await page.getByRole("button", { name: "Edit questions", exact: true }).click();
     await expect(page.getByRole("checkbox", { name: "Required", exact: true })).toBeDisabled();
     const own = page.getByRole("checkbox", { name: "Group question", exact: true });
     await expect(own).toBeEnabled();

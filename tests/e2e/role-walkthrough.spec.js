@@ -131,7 +131,7 @@ test("course lead: sprint form validation and editing", async ({ page, loginAs }
   const errors = watchErrors(page);
   await insertSprint({ number: 1, goal: "Existing", start_date: "2026-10-05", end_date: "2026-10-11" });
   await loginAs({ netID: "f-lead", role: "course_lead" });
-  await page.goto("/assignments");
+  await page.goto("/grading");
   await expect(page.getByRole("button", { name: "Sprint 1" })).toBeVisible(SLOW);
 
   // Duplicate number.
@@ -165,7 +165,7 @@ test("pm grading: invalid grades are rejected, a grade saves, edits, and clears;
   await insertSprint({ number: 1, goal: "Grade flow", check_questions: ["What did you build?"], check_max_score: 10 });
 
   await loginAs({ netID: "f-pm", role: "pm" });
-  await page.goto("/assignments");
+  await page.goto("/grading");
   await page.getByRole("button", { name: "Open Understanding Check" }).click();
   await expect(page.getByText("● Open")).toBeVisible(SLOW);
 
@@ -178,7 +178,7 @@ test("pm grading: invalid grades are rejected, a grade saves, edits, and clears;
   await expect(page.getByText("Submitted - awaiting grade")).toBeVisible(SLOW);
 
   await loginAs({ netID: "f-pm", role: "pm" });
-  await page.goto("/assignments");
+  await page.goto("/grading");
   await page.getByRole("button", { name: "Grade", exact: true }).click();
   const gradeBox = page.getByPlaceholder("e.g. 92");
   for (const [bad, msg] of [["11", "Grade cannot exceed 10."], ["-1", "Enter a valid, non-negative grade."], ["", "Enter a valid, non-negative grade."]]) {
@@ -197,7 +197,7 @@ test("pm grading: invalid grades are rejected, a grade saves, edits, and clears;
   await expect.soft(page.getByText("Solid start")).toBeVisible();
 
   await loginAs({ netID: "f-pm", role: "pm" });
-  await page.goto("/assignments");
+  await page.goto("/grading");
   await page.getByRole("button", { name: "Edit Grade" }).click();
   await page.getByRole("button", { name: "Clear Grade" }).click();
   await expect.soft(page.getByText("Ready to grade")).toBeVisible(SLOW);
@@ -237,10 +237,10 @@ test("events: edit audience, close check-in, and sign out", async ({ page, login
   await insertUser({ net_id: "f-s1", role: "STUDENT", group_number: 1 });
   await page.setViewportSize({ width: 1440, height: 900 });
   await loginAs({ netID: "f-lead", role: "course_lead" });
-  await page.goto("/schedule");
-  await page.getByRole("button", { name: "+ New Event" }).click();
+  await page.goto("/events");
+  await page.getByRole("button", { name: "New event" }).click();
   await page.getByPlaceholder("e.g. Week 5 Guest Lecture").fill("Audience edit");
-  await page.getByRole("button", { name: "Create Event" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page.getByText("Open to all staff")).toBeVisible(SLOW);
   await page.getByRole("button", { name: "Edit audience" }).click();
   await page.getByRole("radio", { name: /Choose groups/ }).check();
@@ -248,9 +248,9 @@ test("events: edit audience, close check-in, and sign out", async ({ page, login
   await page.getByRole("button", { name: "Save audience" }).click();
   await expect.soft(page.getByText("Groups: 1", { exact: true })).toBeVisible(SLOW);
 
-  await page.getByRole("button", { name: "Open Check-in" }).click();
+  await page.getByRole("button", { name: "Open check-in" }).click();
   await expect.soft(page.getByText("● Open")).toBeVisible(SLOW);
-  await page.getByRole("button", { name: "Close Check-in" }).click();
+  await page.getByRole("button", { name: "Close check-in" }).click();
   await expect.soft(page.getByText("● Closed")).toBeVisible(SLOW);
 
   await page.getByRole("button", { name: "Sign out" }).first().click();

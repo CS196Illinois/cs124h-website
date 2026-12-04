@@ -37,7 +37,7 @@ for (const [role, dbRole] of [["pm", "PM"]]) {
     const sprint = await insertSprint({ number: 1, goal: "Group progress" });
     await testClient().from(table("sprintCompletions")).insert(["group-student1", "outside-student"].map((student_net_id) => ({ sprint_id: sprint.id, student_net_id, marked_by: "lead" })));
     await loginAs({ netID: "group-manager", role });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     const count = page.getByText("/ 2 students in your group marked sprint complete", { exact: true }).locator("..");
     await expect(count).toHaveText(/1\s*\/ 2 students in your group marked sprint complete/);
     await expect(page.getByText("outside-student", { exact: true })).toHaveCount(0);
@@ -119,7 +119,7 @@ test("PM sees saved non-bank questions locked and can append a new question", as
   await insertUser({ net_id: "pm-lock", role: "PM", group_number: 1 });
   const sprint = await insertSprint({ number: 1, goal: "Protected sprint", check_questions: ["Required course lead question"], check_max_score: 20 });
   await loginAs({ netID: "pm-lock", role: "pm" });
-  await page.goto("/assignments");
+  await page.goto("/grading");
   await page.getByRole("button", { name: /edit.*check|edit.*question/i }).click();
   await expect(page.getByRole("checkbox", { name: "Required course lead question" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Required course lead question" })).toBeDisabled();

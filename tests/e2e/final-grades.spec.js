@@ -27,7 +27,7 @@ test.describe("final grades", () => {
 
   test("a PM enters S/U for their group and a course lead reviews and exports", async ({ page, loginAs }) => {
     await loginAs({ netID: "e2e-fg-pm", role: "pm" });
-    await page.goto("/final-grades");
+    await page.goto("/grading/final-grades");
     await expect(page.getByText(/Group 1 · .* · 0 of 2 entered/)).toBeVisible();
     await expect(page.getByRole("cell", { name: "Cy Final" })).toHaveCount(0);
 
@@ -60,7 +60,7 @@ test.describe("final grades", () => {
     await expect(page.getByText("Saving…")).toHaveCount(0);
 
     await loginAs({ netID: "e2e-fg-lead", role: "course_lead" });
-    await page.goto("/final-grades");
+    await page.goto("/grading/final-grades");
     await expect(row(page, "Cy Final")).toBeVisible();
     await expect(row(page, "Ada Final")).toContainText("e2e-fg-pm");
 

@@ -20,7 +20,7 @@ test.describe("sprint understanding checks", () => {
 
     // Course lead: create a sprint with three understanding-check questions.
     await loginAs({ netID: "e2e-lead", role: "course_lead" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     await page.getByRole("button", { name: "+ New Sprint" }).click();
     await page.locator("textarea").nth(0).fill("Ship the login flow"); // Goal - only textarea before questions are added
     // The editor loads the bank on demand; wait before checking for existing questions.
@@ -41,7 +41,7 @@ test.describe("sprint understanding checks", () => {
 
     // PM: opens the check for their group.
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     await expect(page.getByText("Ship the login flow")).toBeVisible(SLOW);
     await expect(page.getByText("● Closed")).toBeVisible(SLOW);
     await page.getByRole("button", { name: "Open Understanding Check" }).click();
@@ -61,7 +61,7 @@ test.describe("sprint understanding checks", () => {
 
     // PM: grades the submission, reading the answer text in the grade modal.
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     await expect(page.getByText("Ready to grade")).toBeVisible(SLOW);
     await page.getByRole("button", { name: "Grade" }).click();
     await expect(page.getByText("We used a JWT session")).toBeVisible(SLOW);
@@ -85,7 +85,7 @@ test.describe("sprint understanding checks", () => {
     await insertUser({ net_id: "e2e-stu2", role: "STUDENT", name: "Student Two", group_number: 2 });
 
     await loginAs({ netID: "e2e-lead", role: "course_lead" });
-    await page.goto("/assignments");
+    await page.goto("/grading");
     await page.getByRole("button", { name: "+ New Sprint" }).click();
     await page.locator("textarea").nth(0).fill("Sprint with a check");
     await page.getByRole("checkbox").first().check();

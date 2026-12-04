@@ -102,7 +102,7 @@ export default async function Home() {
       </section>
 
       <section aria-labelledby="announcements-heading" className={styles.announcements}>
-        <h2 id="announcements-heading" className={styles.sectionTitle}>Announcements</h2>
+        <h2 id="announcements-heading" className={styles.sectionTitle}>Coming up</h2>
         <div className={styles.box}>
           {announcements.length ? (
             <ul>

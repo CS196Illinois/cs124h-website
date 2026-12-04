@@ -338,3 +338,11 @@
   font-size: 0.78rem;
   margin-top: 0.4rem;
 }
+
+.past { margin-top: 1.5rem; }
+.past > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--link);
+  margin-bottom: 0.75rem;
+}

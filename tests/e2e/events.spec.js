@@ -20,8 +20,8 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
       await insertUser({ net_id: "audience-owner", role: dbRole, group_number: 3 });
       await insertUser({ net_id: "audience-student", role: "STUDENT", group_number: 3 });
       await loginAs({ netID: "audience-owner", role });
-      await page.goto("/schedule");
-      await page.getByRole("button", { name: "+ New Event" }).click();
+      await page.goto("/events");
+      await page.getByRole("button", { name: "New event" }).click();
       await expect(page.getByRole("radio", { name: /My group, Group 3/ })).toBeChecked();
       await expect(page.getByRole("status").filter({ hasText: "2 people can join" })).toBeVisible();
       if (role === "pm") {
@@ -30,7 +30,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
       }
       await page.getByPlaceholder("e.g. Week 5 Guest Lecture").fill("Audience test");
       await page.getByLabel("Start Time").fill(recentLocalDateTime());
-      await page.getByRole("button", { name: "Create Event" }).click();
+      await page.getByRole("button", { name: "Create event" }).click();
       await expect(page.getByText("Groups: 3", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Edit audience" }).click();
       await page.getByRole("radio", { name: /Choose people/ }).check();
@@ -47,11 +47,11 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     test(`${role} defaults new events to all staff`, async ({ page, loginAs }) => {
       await insertUser({ net_id: "staff-owner", role: dbRole });
       await loginAs({ netID: "staff-owner", role });
-      await page.goto("/schedule");
-      await page.getByRole("button", { name: "+ New Event" }).click();
+      await page.goto("/events");
+      await page.getByRole("button", { name: "New event" }).click();
       await expect(page.getByRole("radio", { name: /All staff/ })).toBeChecked();
       await page.getByPlaceholder("e.g. Week 5 Guest Lecture").fill("Staff meeting");
-      await page.getByRole("button", { name: "Create Event" }).click();
+      await page.getByRole("button", { name: "Create event" }).click();
       await expect(page.getByText("Open to all staff", { exact: true })).toBeVisible();
       const { data } = await testClient().from(table("events")).select("audience_type, audience_values").eq("title", "Staff meeting").single();
       expect(data.audience_type).toBe("roles");
@@ -62,14 +62,14 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
   test("a new event saves its prefilled start and end times without touching them", async ({ page, loginAs }) => {
     await insertUser({ net_id: "e2e-pm", role: "PM", group_number: 1 });
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
 
     const before = Date.now();
-    await page.getByRole("button", { name: "+ New Event" }).click();
+    await page.getByRole("button", { name: "New event" }).click();
     await expect(page.getByLabel("Start Time")).not.toHaveValue("");
     await expect(page.getByLabel("End Time")).not.toHaveValue("");
     await page.getByPlaceholder("e.g. Week 5 Guest Lecture").fill("Defaults test");
-    await page.getByRole("button", { name: "Create Event" }).click();
+    await page.getByRole("button", { name: "Create event" }).click();
     await expect(page.getByText("Defaults test", { exact: true })).toBeVisible();
 
     const { data } = await testClient().from(table("events")).select("start_time, end_time").eq("title", "Defaults test").single();
@@ -85,24 +85,24 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
   test("pm creates an event and opens check-in, exposing a live rotating code", async ({ page, loginAs }) => {
     await insertUser({ net_id: "e2e-pm", role: "PM", group_number: 1 });
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
 
-    await page.getByRole("button", { name: "+ New Event" }).click();
+    await page.getByRole("button", { name: "New event" }).click();
     await page.getByPlaceholder("e.g. Week 5 Guest Lecture").fill("Guest Lecture");
     await page.getByLabel("Start Time").fill(recentLocalDateTime());
     await page.getByPlaceholder("Speaker name (optional)").fill("Dr. Smith");
-    await page.getByRole("button", { name: "Create Event" }).click();
+    await page.getByRole("button", { name: "Create event" }).click();
 
     await expect(page.getByText("Guest Lecture")).toBeVisible();
     await expect(page.getByText("● Closed")).toBeVisible();
 
-    await page.getByRole("button", { name: "Open Check-in" }).click();
+    await page.getByRole("button", { name: "Open check-in" }).click();
     await expect(page.getByText("● Open")).toBeVisible();
     await expect(page.getByText("Check-in Code")).toBeVisible();
     // The code is a live 6-digit code that rotates - just confirm one renders.
     await expect(page.locator("text=/^\\d{6}$/")).toBeVisible();
 
-    await page.getByRole("button", { name: "Close Check-in" }).click();
+    await page.getByRole("button", { name: "Close check-in" }).click();
     await expect(page.getByText("● Closed")).toBeVisible();
     await expect(page.getByText("Check-in Code")).not.toBeVisible();
   });
@@ -112,7 +112,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     const event = await insertEvent({ title: "Live Workshop", created_by: "e2e-pm", check_in_open: true });
 
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
 
     const shownCode = page.locator("text=/^\\d{6}$/");
     await expect(shownCode).toBeVisible();
@@ -156,7 +156,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     await insertEvent({ title: "Workshop", created_by: "e2e-pm" });
 
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await page.getByRole("button", { name: "Attendees" }).click();
     await expect(page.getByText("No check-ins yet.")).toBeVisible();
   });
@@ -174,7 +174,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     await insertEventCheckin({ event_id: event.id, net_id: "e2e-stu2" });
 
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await page.getByRole("button", { name: "Attendees" }).click();
 
     await expect(page.getByText("2 attendees")).toBeVisible();
@@ -189,7 +189,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     const event = await insertEvent({ title: "Workshop", created_by: "e2e-pm" });
 
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await page.getByRole("button", { name: "Attendees" }).click();
     await expect(page.getByText("No check-ins yet.")).toBeVisible();
 
@@ -214,7 +214,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     await insertEventCheckin({ event_id: event.id, net_id: "e2e-stu1" });
 
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await page.getByRole("button", { name: "Attendees" }).click();
     await expect(page.getByText("1 attendee", { exact: true })).toBeVisible();
 
@@ -250,7 +250,7 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     });
 
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
 
     await expect(page.getByText("Events (1)")).toBeVisible();
     await expect(page.getByText("Guest Lecture", { exact: true })).toBeVisible();
@@ -291,18 +291,18 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
 
     // A different pm doesn't see it at all.
     await loginAs({ netID: "e2e-pm-other", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await expect(page.getByText("No events yet.", { exact: false })).toBeVisible();
     await expect(page.getByText("Owner's Event", { exact: true })).not.toBeVisible();
 
     // The lead web developer has the full event overview.
     await loginAs({ netID: "e2e-lead", role: "lead_web_dev" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await expect(page.getByText("Owner's Event", { exact: true })).toBeVisible();
 
     // And so does the creator.
     await loginAs({ netID: "e2e-pm-owner", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
     await expect(page.getByText("Owner's Event", { exact: true })).toBeVisible();
   });
 
@@ -320,14 +320,35 @@ test.describe("events: create, check-in toggle, and creator-scoped permissions",
     await insertUser({ net_id: "e2e-pm", role: "PM", group_number: 1 });
     await page.setViewportSize({ width: 360, height: 720 });
     await loginAs({ netID: "e2e-pm", role: "pm" });
-    await page.goto("/schedule");
+    await page.goto("/events");
 
-    await page.getByRole("button", { name: "+ New Event" }).click();
+    await page.getByRole("button", { name: "New event" }).click();
     await expect(page.getByText("Start Time")).toBeVisible();
     await expect(page.getByText("End Time")).toBeVisible();
 
-    const modal = page.locator("h2", { hasText: "New Event" }).locator("..");
+    const modal = page.locator("h2", { hasText: "New event" }).locator("..");
     const overflowX = await modal.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(overflowX).toBeLessThanOrEqual(1);
   });
+});
+
+test("Events lists upcoming events first and tucks ended ones under Past events", async ({ page, loginAs }) => {
+  await clearAllTestTables();
+  await insertUser({ net_id: "e2e-lead", role: "LEAD" });
+  const hour = 60 * 60 * 1000;
+  await insertEvent({ title: "Ended talk", created_by: "e2e-lead", start_time: new Date(Date.now() - 5 * hour).toISOString(), end_time: new Date(Date.now() - 3 * hour).toISOString() });
+  await insertEvent({ title: "Tomorrow talk", created_by: "e2e-lead", start_time: new Date(Date.now() + 24 * hour).toISOString(), end_time: new Date(Date.now() + 25 * hour).toISOString() });
+  await loginAs({ netID: "e2e-lead", role: "course_lead" });
+  await page.goto("/events");
+
+  const upcoming = page.getByRole("row", { name: /Tomorrow talk/ });
+  await expect(upcoming.getByRole("button", { name: "Open check-in" })).toBeVisible();
+
+  const past = page.locator("details", { hasText: "Past events (1)" });
+  await expect(past.getByRole("row", { name: /Ended talk/ })).toBeHidden();
+  await past.locator("summary").click();
+  const ended = past.getByRole("row", { name: /Ended talk/ });
+  await expect(ended).toContainText("Ended");
+  await expect(ended.getByRole("button", { name: "Open check-in" })).toHaveCount(0);
+  await expect(ended.getByRole("button", { name: "Attendees" })).toBeVisible();
 });

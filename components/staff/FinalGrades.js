@@ -202,7 +202,7 @@ export default function FinalGrades({ scope }) {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <h1>Final Grades</h1>
+        <h1>Final grades</h1>
         <p>{subtitle}</p>
       </div>
 

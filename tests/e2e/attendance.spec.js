@@ -92,8 +92,8 @@ test.describe("event check-in", () => {
     });
 
     await loginAs({ netID: "e2e-host", role: "pm" });
-    await page.goto("/schedule");
-    await page.getByRole("button", { name: "Open Check-in" }).click();
+    await page.goto("/events");
+    await page.getByRole("button", { name: "Open check-in" }).click();
     await page.getByRole("button", { name: "Enlarge check-in code" }).click();
     await expect(page.getByAltText("QR code to the check-in link for this event")).toBeVisible();
     const link = page.getByRole("link", { name: /\/checkin\?event=/ });

@@ -43,7 +43,8 @@ async function route(req, token, hadSessionCookie) {
     "/checkin": ["student", "pm", "head_pm", "course_lead", "lead_web_dev"],
     "/my-group": ["pm"],
     "/people": ["course_lead", "head_pm"],
-    "/final-grades": ["pm", "head_pm", "course_lead"],
+    "/events": ["pm", "head_pm", "course_lead", "lead_web_dev"],
+    "/grading": ["pm", "head_pm", "course_lead"],
     "/support/tickets": ["lead_web_dev"],
   };
   const page = Object.keys(PAGE_ROLES).find((prefix) => path === prefix || path.startsWith(`${prefix}/`));
@@ -56,5 +57,5 @@ async function route(req, token, hadSessionCookie) {
 }
 
 export const config = {
-  matcher: ["/checkin", "/my-group", "/people", "/final-grades", "/support/tickets"],
+  matcher: ["/checkin", "/my-group", "/people", "/events", "/grading", "/grading/:path*", "/support/tickets"],
 };

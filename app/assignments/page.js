@@ -1,6 +1,5 @@
 import Link from "next/link";
 import styles from "./Assignments.module.css";
-import RoleTools from "./RoleTools";
 import StudentSprintChecks from "../../components/staff/StudentSprintChecks";
 import { courseTodayISO } from "../../lib/dateFormat";
 import {
@@ -112,7 +111,6 @@ export default async function AssignmentsPage() {
         </section>
       </div>
 
-      {viewer && <RoleTools role={viewer.role} />}
     </main>
   );
 }
