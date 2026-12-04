@@ -1,4 +1,5 @@
--- Production schema for the tables introduced by the cs124h-dev-site port.
+-- Production schema: every table and column the app needs (see also
+-- scripts/support-tickets.sql).
 --
 -- This is the real-table counterpart to test-schema.sql. It never existed
 -- before - the production tables (users, action_items, events, etc.)
@@ -154,7 +155,7 @@ ALTER TABLE sprints ADD COLUMN IF NOT EXISTS created_at    timestamptz NOT NULL 
 ALTER TABLE sprints ADD COLUMN IF NOT EXISTS check_questions  jsonb;
 ALTER TABLE sprints ADD COLUMN IF NOT EXISTS check_max_score  numeric;
 
--- MPs: shown as current between release_at and due_at (see migrate-mps.sql).
+-- MPs: shown as current between release_at and due_at.
 CREATE TABLE IF NOT EXISTS mps (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid()
 );
@@ -284,3 +285,46 @@ CREATE UNIQUE INDEX IF NOT EXISTS sprint_question_bank_shared_question
   ON sprint_question_bank (question) WHERE group_number IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS sprint_question_bank_group_question
   ON sprint_question_bank (group_number, question) WHERE group_number IS NOT NULL;
+
+-- ── Final S/U grades, one per student per term ──────────────────────────────
+CREATE TABLE IF NOT EXISTS final_grades (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  net_id      text NOT NULL,
+  term        text NOT NULL,
+  grade       text NOT NULL CHECK (grade IN ('S', 'U')),
+  percent     numeric(5, 2),
+  updated_by  text NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (net_id, term)
+);
+ALTER TABLE final_grades ADD COLUMN IF NOT EXISTS percent numeric(5, 2);
+-- A U must come with the student's percent grade, under 70. An S has none.
+ALTER TABLE final_grades DROP CONSTRAINT IF EXISTS final_grades_percent_check;
+ALTER TABLE final_grades ADD CONSTRAINT final_grades_percent_check CHECK (
+  (grade = 'U' AND percent IS NOT NULL AND percent >= 0 AND percent < 70)
+  OR (grade = 'S' AND percent IS NULL)
+);
+ALTER TABLE final_grades ENABLE ROW LEVEL SECURITY;
+
+-- ── Walkthroughs written on the site; topics on resources ───────────────────
+CREATE TABLE IF NOT EXISTS walkthroughs (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug           text NOT NULL UNIQUE,
+  title          text NOT NULL,
+  summary        text NOT NULL DEFAULT '',
+  topic          text NOT NULL DEFAULT 'other',
+  body           text NOT NULL DEFAULT '',
+  video_url      text,
+  author_net_id  text NOT NULL,
+  status         text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'published')),
+  review_note    text,
+  reviewed_by    text,
+  published_at   timestamptz,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS walkthroughs_status ON walkthroughs (status);
+ALTER TABLE walkthroughs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE resources ADD COLUMN IF NOT EXISTS topic text;
+
+-- Support tickets and their rate limit live in scripts/support-tickets.sql.

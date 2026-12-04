@@ -4,9 +4,9 @@ The public form is at `/support`, linked from the navbar, sign-in screen, and ac
 
 ## Database
 
-Run `scripts/migrate-support-tickets.sql` in the project's Supabase SQL editor before deploying. It creates both production and `test_` tables, private screenshot storage within each ticket, and an atomic hourly rate-limit function. This is additive and repeatable. RLS is enabled and access is restricted to the server service role; no public read endpoint exposes tickets or screenshots.
+Run `scripts/support-tickets.sql` in the project's Supabase SQL editor before deploying. It creates both production and `test_` tables, private screenshot storage within each ticket, and an atomic hourly rate-limit function. This is additive and repeatable. RLS is enabled and access is restricted to the server service role; no public read endpoint exposes tickets or screenshots.
 
-The lead web developer inbox is `/user/lead_web_dev/support`. It supports viewing reports and screenshots, replying by email, resolving/reopening tickets, pagination, and retrying notification delivery.
+The lead web developer inbox is **Support tickets** in the top bar (`/support/tickets`). It supports viewing reports and screenshots, replying by email, resolving/reopening tickets, pagination, and retrying notification delivery.
 
 ## CS 124 Honors mailbox
 
@@ -29,7 +29,7 @@ The form uses a stable submission ID to avoid duplicate reports when a response 
 
 ## Verification and rollout
 
-- Apply the migration, set SMTP credentials, and deploy the code.
+- Run the SQL, set SMTP credentials, and deploy the code.
 - Submit one real report while signed out, with a screenshot. Confirm it appears in the lead developer inbox and reaches the assigned lead's mailbox; confirm replying addresses the student.
 - Test Illinois sign-in in a fresh browser session and in a previously affected session. OAuth itself cannot be validated with the automated suite, which uses signed test sessions.
 - Set `NEXTAUTH_URL` to the exact canonical HTTPS site origin, register its `/api/auth/callback/cilogon` URI in CILogon, and keep `NEXTAUTH_SECRET` stable across deployments. Redirect alternate domains to that origin before starting authentication.

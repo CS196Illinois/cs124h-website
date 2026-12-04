@@ -21,6 +21,7 @@ export default {
       { source: "/user/:role/final_grades", destination: "/grading/final-grades", permanent: false },
       { source: "/final-grades", destination: "/grading/final-grades", permanent: false },
       { source: "/user/pm/guide", destination: "/resources#pm-guide", permanent: false },
+      { source: "/timeline", destination: "/schedule", permanent: true },
       { source: "/user", destination: "/", permanent: false },
       { source: "/user/:path*", destination: "/", permanent: false },
     ];
