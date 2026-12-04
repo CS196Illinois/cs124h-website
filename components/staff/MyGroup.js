@@ -208,7 +208,8 @@ No students found
                         {selectedSprint && (
                           <td>
                             <button
-                              className={`${styles.btnSmall} ${done ? styles.btnReopen : styles.btnComplete}`}
+                              className={`${styles.btnSmall} ${done ? styles.btnComplete : ""}`}
+                              title={done ? "Marked complete. Click to undo." : "Click to mark this sprint complete."}
                               onClick={() => toggleCompletion(u)}
                               disabled={busy || loadingComp}
                             >
