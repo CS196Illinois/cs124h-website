@@ -1,0 +1,91 @@
+/* Long-form reading: a comfortable line length and plain, quiet styling. */
+.markdown {
+  max-width: 46rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.markdown > * + * { margin-top: 1rem; }
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  font-family: var(--font-display);
+  color: var(--heading);
+  line-height: 1.3;
+  margin-top: 2rem;
+}
+
+.markdown h1 { font-size: 1.6rem; }
+.markdown h2 { font-size: 1.35rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
+.markdown h3 { font-size: 1.12rem; }
+.markdown h4 { font-size: 1rem; }
+
+.markdown ul,
+.markdown ol { padding-left: 1.5rem; }
+.markdown li + li { margin-top: 0.3rem; }
+.markdown li > ul,
+.markdown li > ol { margin-top: 0.3rem; }
+
+.markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  padding: 0.12rem 0.35rem;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.markdown pre {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.85rem;
+}
+
+.markdown blockquote {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--band);
+  color: var(--text);
+}
+
+.markdown img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.markdown hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 2rem 0;
+}
+
+.tableWrap { overflow-x: auto; }
+
+.markdown table {
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.markdown th,
+.markdown td {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.markdown th { background: var(--surface-2); }
+
+.markdown input[type="checkbox"] { margin-right: 0.4rem; }

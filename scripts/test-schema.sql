@@ -259,3 +259,23 @@ CREATE TABLE IF NOT EXISTS test_final_grades (
   )
 );
 ALTER TABLE test_final_grades DISABLE ROW LEVEL SECURITY;
+
+-- Walkthroughs written on the site (scripts/migrate-walkthroughs.sql).
+CREATE TABLE IF NOT EXISTS test_walkthroughs (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug           text NOT NULL UNIQUE,
+  title          text NOT NULL,
+  summary        text NOT NULL DEFAULT '',
+  topic          text NOT NULL DEFAULT 'other',
+  body           text NOT NULL DEFAULT '',
+  video_url      text,
+  author_net_id  text NOT NULL,
+  status         text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'published')),
+  review_note    text,
+  reviewed_by    text,
+  published_at   timestamptz,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE test_walkthroughs DISABLE ROW LEVEL SECURITY;
+ALTER TABLE test_resources ADD COLUMN IF NOT EXISTS topic text;

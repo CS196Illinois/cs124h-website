@@ -1,9 +1,11 @@
 import styles from "./Resources.module.css";
-import VideoCard from "../../components/VideoCard.js";
 import { getSupabaseServer } from "../../lib/supabaseServer";
 import { table } from "../../lib/tables";
 import { SITE } from "../../lib/siteConfig";
 import StaffGuide from "./StaffGuide";
+import StaffWalkthroughs from "./StaffWalkthroughs";
+import ResourceBrowser from "./ResourceBrowser";
+import { loadPublishedWalkthroughs } from "../../lib/walkthroughStore";
 
 export const metadata = { title: "Resources" };
 
@@ -26,49 +28,33 @@ async function getResources() {
 }
 
 export default async function ResourcesPage() {
-  const rows = await getResources();
+  const [rows, walkthroughs] = await Promise.all([getResources(), loadPublishedWalkthroughs()]);
 
-  const videos = rows
-    .filter((r) => r.type === "presentation")
-    .map((r) => ({ id: r.id, title: r.title, members: r.members, videoUrl: r.external_url, imageUrl: r.image_url }));
-  const posts = rows.filter((r) => r.type === "blog_post");
+  const items = [
+    ...walkthroughs.map((w) => ({
+      key: `w-${w.id}`, kind: "walkthrough", title: w.title, by: w.author, summary: w.summary,
+      href: `/resources/${w.slug}`, internal: true, topic: w.topic,
+    })),
+    ...rows.filter((r) => r.type === "presentation").map((r) => ({
+      key: `r-${r.id}`, kind: "video", title: r.title, by: (r.members || []).join(", "), summary: r.description,
+      href: r.external_url, image: r.image_url, topic: r.topic,
+    })),
+    ...rows.filter((r) => r.type === "blog_post").map((r) => ({
+      key: `r-${r.id}`, kind: "article", title: r.title, by: (r.members || []).join(", "), summary: r.description,
+      href: r.external_url, topic: r.topic,
+    })),
+  ];
 
   return (
     <main className="page">
       <header className="pageHeading">
         <h1>Resources</h1>
-        <p>Lecture videos, blog posts, and links collected by PMs and students.</p>
+        <p>Walkthroughs, lecture videos, and articles from PMs and students, sorted by topic. Free for anyone to learn from.</p>
       </header>
 
-      <section aria-labelledby="videos-heading" className={styles.section}>
-        <h2 id="videos-heading">Lecture videos</h2>
-        {videos.length ? (
-          <div className={styles.videoGrid}>
-            {videos.map((video) => <VideoCard key={video.id} project={video} />)}
-          </div>
-        ) : (
-          <p className={styles.empty}>No lecture videos have been posted yet.</p>
-        )}
-      </section>
+      <StaffWalkthroughs />
 
-      <section aria-labelledby="posts-heading" className={styles.section}>
-        <h2 id="posts-heading">Blog posts</h2>
-        {posts.length ? (
-          <ul className={styles.posts}>
-            {posts.map((post) => (
-              <li key={post.id}>
-                <a href={post.external_url} {...external} className={styles.postTitle}>{post.title}</a>
-                {Array.isArray(post.members) && post.members.length > 0 && (
-                  <span className={styles.postBy}>{post.members.join(", ")}</span>
-                )}
-                {post.description && <p>{post.description}</p>}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.empty}>No blog posts have been posted yet.</p>
-        )}
-      </section>
+      <ResourceBrowser items={items} />
 
       <section aria-labelledby="vault-heading" className={styles.section}>
         <h2 id="vault-heading">Resource vault</h2>
